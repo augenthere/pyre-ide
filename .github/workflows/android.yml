@@ -30,7 +30,15 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
-          ndk-version: '27.2.12479018'
+          cmdline-tools-version: '12.0'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+
+      - name: Setup Android NDK
+        id: setup-ndk
+        uses: nttld/setup-ndk@v1
+        with:
+          ndk-version: r27c
+          add-to-path: false
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
@@ -46,7 +54,7 @@ jobs:
       - name: Build Android APK
         run: |
           export ANDROID_HOME=$ANDROID_SDK_ROOT
-          export NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018
+          export NDK_HOME=${{ steps.setup-ndk.outputs.ndk-path }}
           cd src-tauri
           tauri android init --ci
           tauri android build --debug --apk
