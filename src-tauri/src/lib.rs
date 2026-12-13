@@ -263,6 +263,7 @@ async fn stop_python_script_command(
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_fs::init())
         .manage(ProcessRegistry::default())
         .invoke_handler(tauri::generate_handler![
             greet,
