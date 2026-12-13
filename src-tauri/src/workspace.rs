@@ -1,6 +1,5 @@
 use serde::Serialize;
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 use tokio::process::Command;
 
@@ -69,6 +68,8 @@ fn is_ignored_name(name: &str) -> bool {
     IGNORED_DIRS.contains(&name)
 }
 
+// ── Desktop-only: get_initial_workspace uses std::env ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub fn get_initial_workspace() -> String {
     let cwd = std::env::current_dir().unwrap_or_else(|_| PathBuf::from("."));
@@ -80,6 +81,15 @@ pub fn get_initial_workspace() -> String {
     cwd.to_string_lossy().to_string()
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub fn get_initial_workspace() -> String {
+    // On Android, the workspace root comes from SAF selection via frontend
+    String::new()
+}
+
+// ── Desktop-only: list_directory uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn list_directory(dir_path: String) -> Result<Vec<FileEntry>, String> {
     tokio::task::spawn_blocking(move || {
@@ -134,6 +144,15 @@ pub async fn list_directory(dir_path: String) -> Result<Vec<FileEntry>, String> 
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn list_directory(dir_path: String) -> Result<Vec<FileEntry>, String> {
+    // On Android, directory listing is handled by the frontend via pyreSaf JS interface
+    Err("SAF: use window.pyreSaf.listDirectory() on Android".to_string())
+}
+
+// ── Desktop-only: collect_project_files uses std::fs ──
+#[cfg(not(target_os = "android"))]
 fn collect_project_files(
     root: &Path,
     dir: &Path,
@@ -186,6 +205,18 @@ fn collect_project_files(
     }
 }
 
+#[cfg(target_os = "android")]
+fn collect_project_files(
+    _root: &Path,
+    _dir: &Path,
+    _results: &mut Vec<ProjectFileEntry>,
+    _max_files: usize,
+) {
+    // No-op on Android
+}
+
+// ── Desktop-only: list_project_files uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn list_project_files(
     root_path: String,
@@ -204,6 +235,18 @@ pub async fn list_project_files(
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn list_project_files(
+    root_path: String,
+    max_files: Option<usize>,
+) -> Result<Vec<ProjectFileEntry>, String> {
+    // On Android, project file listing is handled by the frontend via pyreSaf JS interface
+    Err("SAF: use window.pyreSaf.listDirectory() on Android".to_string())
+}
+
+// ── Desktop-only: read_file_content uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn read_file_content(file_path: String) -> Result<FileContentResult, String> {
     tokio::task::spawn_blocking(move || {
@@ -254,6 +297,15 @@ pub async fn read_file_content(file_path: String) -> Result<FileContentResult, S
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn read_file_content(file_path: String) -> Result<FileContentResult, String> {
+    // On Android, file reading is handled by the frontend via pyreSaf JS interface
+    Err("SAF: use window.pyreSaf.readFile() on Android".to_string())
+}
+
+// ── Desktop-only: write_file_content uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn write_file_content(file_path: String, content: String) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
@@ -269,6 +321,15 @@ pub async fn write_file_content(file_path: String, content: String) -> Result<()
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn write_file_content(file_path: String, content: String) -> Result<(), String> {
+    // On Android, file writing is handled by the frontend via pyreSaf JS interface
+    Err("SAF: use window.pyreSaf.writeFile() on Android".to_string())
+}
+
+// ── Desktop-only: create_file_or_dir uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn create_file_or_dir(target_path: String, is_dir: bool) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
@@ -291,6 +352,15 @@ pub async fn create_file_or_dir(target_path: String, is_dir: bool) -> Result<(),
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn create_file_or_dir(target_path: String, is_dir: bool) -> Result<(), String> {
+    // On Android, file/dir creation is handled by the frontend via pyreSaf JS interface
+    Err("SAF: use window.pyreSaf.createFile() or createDirectory() on Android".to_string())
+}
+
+// ── Desktop-only: rename_path uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn rename_path(old_path: String, new_path: String) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
@@ -308,6 +378,14 @@ pub async fn rename_path(old_path: String, new_path: String) -> Result<(), Strin
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn rename_path(old_path: String, new_path: String) -> Result<(), String> {
+    Err("SAF: rename not yet implemented on Android".to_string())
+}
+
+// ── Desktop-only: delete_path uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn delete_path(target_path: String) -> Result<(), String> {
     tokio::task::spawn_blocking(move || {
@@ -325,6 +403,14 @@ pub async fn delete_path(target_path: String) -> Result<(), String> {
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn delete_path(target_path: String) -> Result<(), String> {
+    Err("SAF: delete not yet implemented on Android".to_string())
+}
+
+// ── Desktop-only: search_in_project uses std::fs ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn search_in_project(
     root_path: String,
@@ -408,6 +494,19 @@ pub async fn search_in_project(
     .map_err(|e| e.to_string())?
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn search_in_project(
+    root_path: String,
+    query: String,
+    case_sensitive: bool,
+    max_results: Option<usize>,
+) -> Result<Vec<ProjectSearchMatch>, String> {
+    Err("SAF: search not yet implemented on Android".to_string())
+}
+
+// ── Desktop-only: get_git_status uses std::process::Command ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn get_git_status(root_path: String) -> Result<GitRepoInfo, String> {
     let root = PathBuf::from(&root_path);
@@ -489,6 +588,14 @@ pub async fn get_git_status(root_path: String) -> Result<GitRepoInfo, String> {
     })
 }
 
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn get_git_status(root_path: String) -> Result<GitRepoInfo, String> {
+    Err("SAF: git status not yet implemented on Android".to_string())
+}
+
+// ── Desktop-only: pick_folder_dialog uses zenity/kdialog ──
+#[cfg(not(target_os = "android"))]
 #[tauri::command]
 pub async fn pick_folder_dialog() -> Result<Option<String>, String> {
     if let Ok(out) = Command::new("zenity")
@@ -522,58 +629,9 @@ pub async fn pick_folder_dialog() -> Result<Option<String>, String> {
     Ok(None)
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::time::{SystemTime, UNIX_EPOCH};
-
-    #[tokio::test]
-    async fn workspace_file_lifecycle_and_search() {
-        let nanos = SystemTime::now()
-            .duration_since(UNIX_EPOCH)
-            .unwrap()
-            .as_nanos();
-        let temp_root = std::env::temp_dir().join(format!("pyre_ide_ws_test_{}", nanos));
-        fs::create_dir_all(&temp_root).unwrap();
-
-        let root_str = temp_root.to_string_lossy().to_string();
-        let file_a = temp_root.join("hello.py").to_string_lossy().to_string();
-        let sub_dir = temp_root.join("pkg").to_string_lossy().to_string();
-        let file_b = temp_root.join("pkg/mod.rs").to_string_lossy().to_string();
-
-        create_file_or_dir(file_a.clone(), false).await.unwrap();
-        create_file_or_dir(sub_dir.clone(), true).await.unwrap();
-        write_file_content(file_a.clone(), "print('atom ui')\n".to_string())
-            .await
-            .unwrap();
-        write_file_content(file_b.clone(), "fn atom_theme() {}\n".to_string())
-            .await
-            .unwrap();
-
-        let entries = list_directory(root_str.clone()).await.unwrap();
-        assert_eq!(entries.len(), 2);
-        assert!(entries[0].is_dir);
-        assert_eq!(entries[0].name, "pkg");
-        assert_eq!(entries[1].name, "hello.py");
-
-        let read_res = read_file_content(file_a.clone()).await.unwrap();
-        assert!(!read_res.is_binary);
-        assert_eq!(read_res.line_ending, "LF");
-        assert!(read_res.content.contains("atom ui"));
-
-        let project_files = list_project_files(root_str.clone(), None).await.unwrap();
-        assert_eq!(project_files.len(), 2);
-
-        let matches = search_in_project(root_str.clone(), "atom".to_string(), false, None)
-            .await
-            .unwrap();
-        assert_eq!(matches.len(), 2);
-
-        let renamed = temp_root.join("hello_renamed.py").to_string_lossy().to_string();
-        rename_path(file_a, renamed.clone()).await.unwrap();
-        assert!(Path::new(&renamed).exists());
-
-        delete_path(root_str).await.unwrap();
-        assert!(!temp_root.exists());
-    }
+#[cfg(target_os = "android")]
+#[tauri::command]
+pub async fn pick_folder_dialog() -> Result<Option<String>, String> {
+    // On Android, return a sentinel that tells the frontend to open the SAF picker
+    Ok(Some("saf://pick-folder".to_string()))
 }

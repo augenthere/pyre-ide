@@ -50,12 +50,27 @@ jobs:
       - name: Install Tauri CLI
         run: cargo install tauri-cli
 
-      - name: Build Android APK
+      - name: Initialize Tauri Android project
         run: |
           export ANDROID_HOME=$ANDROID_SDK_ROOT
           export NDK_HOME=${{ steps.setup-ndk.outputs.ndk-path }}
           cd src-tauri
           cargo tauri android init --ci
+        env:
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+
+      - name: Inject Android SAF bridge files
+        run: |
+          mkdir -p src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf
+          cp android-saf/MainActivity.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/MainActivity.kt
+          cp android-saf/SafProvider.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf/SafProvider.kt
+          cp android-saf/SafBridge.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf/SafBridge.kt
+
+      - name: Build Android APK
+        run: |
+          export ANDROID_HOME=$ANDROID_SDK_ROOT
+          export NDK_HOME=${{ steps.setup-ndk.outputs.ndk-path }}
+          cd src-tauri
           cargo tauri android build --debug --apk
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
