@@ -6,6 +6,13 @@
   "permissions": [
     "core:default",
     "opener:default",
+    "fs:read-all",
+    "fs:write-all",
+    "fs:read-dir-all",
+    "fs:create-dir-all",
+    "fs:remove-file-all",
+    "fs:remove-dir-all",
+    "fs:rename-all",
     "core:window:allow-minimize",
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",
