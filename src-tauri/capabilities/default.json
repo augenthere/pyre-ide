@@ -6,13 +6,6 @@
   "permissions": [
     "core:default",
     "opener:default",
-    "plugin:fs:read-all",
-    "plugin:fs:write-all",
-    "plugin:fs:read-dir-all",
-    "plugin:fs:create-dir-all",
-    "plugin:fs:remove-file-all",
-    "plugin:fs:remove-dir-all",
-    "plugin:fs:rename-all",
     "core:window:allow-minimize",
     "core:window:allow-maximize",
     "core:window:allow-unmaximize",
