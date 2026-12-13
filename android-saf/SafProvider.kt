@@ -11,7 +11,6 @@ import java.io.InputStream
 import java.io.InputStreamReader
 import java.io.OutputStream
 import java.io.OutputStreamWriter
-import kotlin.io.closeWith
 
 class SafProvider(private val context: Context, private val resolver: ContentResolver) {
 
@@ -39,20 +38,27 @@ class SafProvider(private val context: Context, private val resolver: ContentRes
         val childUri = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, docId)
 
         val projection = arrayOf(
-            DocumentsContract.COLUMN_DOCUMENT_ID,
-            DocumentsContract.COLUMN_DISPLAY_NAME,
-            DocumentsContract.COLUMN_MIME_TYPE,
-            DocumentsContract.COLUMN_SIZE
+            "_id",
+            "display_name",
+            "mime_type",
+            "size"
         )
 
         val entries = mutableListOf<Map<String, Any?>>()
-        resolver.query(childUri, projection, null, null, null).use { cursor ->
+        var cursor: android.database.Cursor? = null
+        try {
+            cursor = resolver.query(childUri, projection, null, null, null)
             if (cursor != null) {
                 while (cursor.moveToNext()) {
-                    val docIdVal = cursor.getString(cursor.getColumnIndex(DocumentsContract.COLUMN_DOCUMENT_ID))
-                    val name = cursor.getString(cursor.getColumnIndex(DocumentsContract.COLUMN_DISPLAY_NAME))
-                    val mimeType = cursor.getString(cursor.getColumnIndex(DocumentsContract.COLUMN_MIME_TYPE))
-                    val size = cursor.getLong(cursor.getColumnIndex(DocumentsContract.COLUMN_SIZE))
+                    val nameIdx = cursor.getColumnIndex("display_name")
+                    val mimeIdx = cursor.getColumnIndex("mime_type")
+                    val sizeIdx = cursor.getColumnIndex("size")
+                    val docIdIdx = cursor.getColumnIndex("_id")
+
+                    val name = if (nameIdx >= 0) cursor.getString(nameIdx) else "unknown"
+                    val mimeType = if (mimeIdx >= 0) cursor.getString(mimeIdx) else null
+                    val size = if (sizeIdx >= 0) cursor.getLong(sizeIdx) else 0L
+                    val docIdVal = if (docIdIdx >= 0) cursor.getString(docIdIdx) else ""
 
                     val isDir = mimeType == "vnd.android.document/directory"
 
@@ -65,42 +71,54 @@ class SafProvider(private val context: Context, private val resolver: ContentRes
                     ))
                 }
             }
+        } finally {
+            cursor?.close()
         }
 
-        entries.sortBy { it["is_dir"] as Boolean }.sortBy { it["name"] as String }
+        entries.sortWith(compareBy({ it["is_dir"] as Boolean }, { it["name"] as String }).reversed())
         return entries
     }
 
     fun readFile(uri: String): String {
         val fileUri = Uri.parse(uri)
         val pfd: ParcelFileDescriptor = resolver.openFileDescriptor(fileUri, "r") ?: throw Exception("Cannot open file: $uri")
-        pfd.closeWith {
-            val inputStream = ParcelFileDescriptor.AutoCloseInputStream(it)
-            val reader = BufferedReader(InputStreamReader(inputStream))
-            reader.readText()
+        var inputStream: java.io.InputStream? = null
+        var reader: java.io.BufferedReader? = null
+        try {
+            inputStream = ParcelFileDescriptor.AutoCloseInputStream(pfd)
+            reader = java.io.BufferedReader(java.io.InputStreamReader(inputStream!!))
+            return reader!!.readText()
+        } finally {
+            reader?.close()
+            inputStream?.close()
+            pfd.close()
         }
     }
 
     fun writeFile(uri: String, content: String) {
         val fileUri = Uri.parse(uri)
         val pfd: ParcelFileDescriptor = resolver.openFileDescriptor(fileUri, "w") ?: throw Exception("Cannot open file: $uri")
-        pfd.closeWith {
-            val outputStream = ParcelFileDescriptor.AutoCloseOutputStream(it)
-            val writer = BufferedWriter(OutputStreamWriter(outputStream))
-            writer.write(content)
+        var outputStream: java.io.OutputStream? = null
+        var writer: java.io.BufferedWriter? = null
+        try {
+            outputStream = ParcelFileDescriptor.AutoCloseOutputStream(pfd)
+            writer = java.io.BufferedWriter(java.io.OutputStreamWriter(outputStream!!))
+            writer!!.write(content)
+        } finally {
+            writer?.close()
+            outputStream?.close()
+            pfd.close()
         }
     }
 
     fun createFile(uri: String, name: String) {
         val parentUri = Uri.parse(uri)
-        val resolver = context.contentResolver
         val mimeType = if (name.endsWith(".py")) "text/x-python" else "text/plain"
         resolver.createDocument(parentUri, mimeType, name)
     }
 
     fun createDirectory(uri: String, name: String) {
         val parentUri = Uri.parse(uri)
-        val resolver = context.contentResolver
         resolver.createDocument(parentUri, "vnd.android.document/directory", name)
     }
 

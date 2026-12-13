@@ -1,6 +1,5 @@
 package com.apwlabs.pyreide
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -18,7 +17,7 @@ class MainActivity : ComponentActivity() {
 
     private val pickFolderLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
-    ) { uri ->
+    ) { uri: Uri? ->
         uri?.let {
             safBridge.registerUri("project", it.toString())
             webView.post {
@@ -36,14 +35,13 @@ class MainActivity : ComponentActivity() {
         webView = WebView(this)
         webView.settings.javaScriptEnabled = true
         webView.settings.domStorageEnabled = true
-        webView.settings.setSupportMultipleWindows(false)
 
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, url: String): Boolean {
                 if (url.startsWith("pyre-saf://")) {
                     when (url) {
                         "pyre-saf://pick-folder" -> {
-                            pickFolderLauncher.launch(Intent(Intent.ACTION_OPEN_DOCUMENT_TREE))
+                            pickFolderLauncher.launch(null)
                             return true
                         }
                     }

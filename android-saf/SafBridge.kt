@@ -22,7 +22,9 @@ class SafBridge(
     @JavascriptInterface
     fun listDirectory(uri: String): String {
         val entries = safProvider.listDirectory(uri)
-        return com.google.gson.Gson().toJson(entries)
+        return entries.joinToString("\n") { entry ->
+            "${entry["name"]}|${entry["path"]}|${entry["is_dir"]}|${entry["size"]}|${entry["extension"]}"
+        }
     }
 
     @JavascriptInterface
