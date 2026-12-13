@@ -10,34 +10,52 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: 'temurin'
           java-version: '17'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: '9'
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
         with:
           ndk-version: '27.2.12479018'
+
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-linux-android
+
+      - name: Install frontend dependencies
+        run: pnpm install --frozen-lockfile
+
       - name: Install Tauri CLI
         run: cargo install tauri-cli
-      - name: Build Android APK
 
+      - name: Build Android APK
         run: |
           export ANDROID_HOME=$ANDROID_SDK_ROOT
-          export NDK_HOME=$ANDROID_SKD_ROOT/ndk/27.2.12479018
+          export NDK_HOME=$ANDROID_SDK_ROOT/ndk/27.2.12479018
           cd src-tauri
-          tauri android init
-          tauri android build
+          tauri android init --ci
+          tauri android build --debug --apk
         env:
-          ANDROID_HOME: ${{ env.ANDROID_HOME}}
-     - name: Upload APK
+          ANDROID_HOME: ${{ env.ANDROID_HOME }}
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: pyre-android-apk
-          path: src-tauri/gen/android/app/build/outputs/apk/*/*.apk
+          path: src-tauri/gen/android/app/build/outputs/apk/**/*.apk
           retention-days: 7
