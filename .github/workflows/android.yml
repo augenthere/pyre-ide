@@ -66,6 +66,14 @@ jobs:
           cp android-saf/SafProvider.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf/SafProvider.kt
           cp android-saf/SafBridge.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf/SafBridge.kt
 
+      - name: Build frontend for Android
+        run: pnpm build
+
+      - name: Copy frontend dist to Android assets
+        run: |
+          mkdir -p src-tauri/gen/android/app/src/main/assets
+          cp -r dist/* src-tauri/gen/android/app/src/main/assets/
+
       - name: Build Android APK
         run: |
           export ANDROID_HOME=$ANDROID_SDK_ROOT
