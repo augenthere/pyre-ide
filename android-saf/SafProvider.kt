@@ -75,8 +75,11 @@ class SafProvider(private val context: Context, private val resolver: ContentRes
             cursor?.close()
         }
 
-        entries.sortWith(compareBy({ it["is_dir"] as Boolean }, { it["name"] as String }).reversed())
-        return entries
+        // Sort: directories first, then by name
+        val sortedEntries: List<Map<String, Any?>> = entries.sortedWith(
+            compareBy<Map<String, Any?>>({ it["is_dir"] as Boolean }, { it["name"] as String }).reversed()
+        )
+        return sortedEntries
     }
 
     fun readFile(uri: String): String {
@@ -114,16 +117,16 @@ class SafProvider(private val context: Context, private val resolver: ContentRes
     fun createFile(uri: String, name: String) {
         val parentUri = Uri.parse(uri)
         val mimeType = if (name.endsWith(".py")) "text/x-python" else "text/plain"
-        resolver.createDocument(parentUri, mimeType, name)
+        DocumentsContract.createDocument(resolver, parentUri, mimeType, name)
     }
 
     fun createDirectory(uri: String, name: String) {
         val parentUri = Uri.parse(uri)
-        resolver.createDocument(parentUri, "vnd.android.document/directory", name)
+        DocumentsContract.createDocument(resolver, parentUri, "vnd.android.document/directory", name)
     }
 
     fun deletePath(uri: String) {
         val fileUri = Uri.parse(uri)
-        resolver.deleteDocument(fileUri)
+        DocumentsContract.deleteDocument(resolver, fileUri)
     }
 }
