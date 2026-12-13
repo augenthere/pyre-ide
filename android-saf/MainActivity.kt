@@ -2,7 +2,6 @@ package com.apwlabs.pyreide
 
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -54,11 +53,7 @@ class MainActivity : ComponentActivity() {
 
         setContentView(webView)
 
-        val url = if (BuildConfig.DEBUG) {
-            "http://localhost:1420"
-        } else {
-            "file:///android_asset/index.html"
-        }
-        webView.loadUrl(url)
+        // Always load bundled assets (not dev server) on Android
+        webView.loadUrl("file:///android_asset/index.html")
     }
 }
