@@ -3,7 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { FileEntry } from "../types/atom";
 import { FileIcon } from "./FileIcon";
 import { Octicon } from "./Octicon";
-import { isAndroid, createFileOrDir, deletePath } from "../utils/platform";
+import { isAndroid, createFileOrDir, deletePath, listProjectFiles } from "../utils/platform";
 
 interface TreeViewProps {
   rootPath: string;
