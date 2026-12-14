@@ -378,7 +378,7 @@ export function App() {
 
     // Handle Android SAF folder selection
     if (isAndroid()) {
-      const _unlistenSafFolder = window.addEventListener(
+      window.addEventListener(
         "pyre-saf-folder-selected",
         ((event: CustomEvent<{ uri: string }>) => {
           const uri = event.detail.uri;
