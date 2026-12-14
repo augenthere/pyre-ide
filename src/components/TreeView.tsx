@@ -151,15 +151,8 @@ export const TreeView: React.FC<TreeViewProps> = ({
         const targetPath = joinPath(inlineEdit.parentDir, trimmed);
         const isDir = inlineEdit.kind === "new-dir";
         if (isAndroid()) {
-          if (isDir) {
-            const parent = parentDir(targetPath);
-            const name = targetPath.substring(targetPath.lastIndexOf("/") + 1);
-            createFileOrDir(parent, true);
-          } else {
-            const parent = parentDir(targetPath);
-            const name = targetPath.substring(targetPath.lastIndexOf("/") + 1);
-            createFileOrDir(parent, false);
-          }
+          const parent = parentDir(targetPath);
+          createFileOrDir(parent, isDir);
         } else {
           await invoke("create_file_or_dir", { targetPath, isDir });
         }
