@@ -1,4 +1,5 @@
 import { invoke } from "@tauri-apps/api/core";
+import { isAndroid } from "../utils/platform";
 import { Extension, RangeSetBuilder, StateEffect, StateField } from "@codemirror/state";
 import {
   Decoration,
@@ -33,6 +34,9 @@ export async function queryPythonRuntime(
   mode: "complete" | "hover" | "diagnostics"
 ): Promise<PythonAnalysisResult | null> {
   try {
+    if (isAndroid()) {
+      return null;
+    }
     return await invoke<PythonAnalysisResult>("analyze_python_runtime", {
       pythonPath: ctx.pythonPath,
       code,

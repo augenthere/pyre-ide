@@ -66,8 +66,13 @@ export const TreeView: React.FC<TreeViewProps> = ({
   const loadDirectory = useCallback(
     async (dirPath: string) => {
       try {
+      if (isAndroid()) {
+        const entries = await listProjectFiles(dirPath);
+        setDirChildren((prev) => ({ ...prev, [dirPath]: entries }));
+      } else {
         const entries = await invoke<FileEntry[]>("list_directory", { dirPath });
         setDirChildren((prev) => ({ ...prev, [dirPath]: entries }));
+      }
       } catch (err) {
         onNotify(`Failed to read directory: ${String(err)}`);
       }

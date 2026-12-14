@@ -89,13 +89,18 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     }
     setSearching(true);
     try {
-      const res = await invoke<ProjectSearchMatch[]>("search_in_project", {
-        rootPath,
-        query: searchQuery,
-        caseSensitive: searchCaseSensitive,
-        maxResults: 250,
-      });
-      setMatches(res);
+      if (isAndroid()) {
+        onNotify("Project search not supported on Android");
+        setMatches([]);
+      } else {
+        const res = await invoke<ProjectSearchMatch[]>("search_in_project", {
+          rootPath,
+          query: searchQuery,
+          caseSensitive: searchCaseSensitive,
+          maxResults: 250,
+        });
+        setMatches(res);
+      }
     } catch (err) {
       onNotify(`Project search failed: ${String(err)}`);
     } finally {
