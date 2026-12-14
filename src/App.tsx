@@ -2,6 +2,21 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
+  isAndroid,
+  pickFolderDialog,
+  readFileContent,
+  writeFileContent,
+  listProjectFiles,
+  getGitStatus,
+  testPyEngine,
+  runPythonScriptCommand,
+  stopPythonScriptCommand,
+  sendPythonInputCommand,
+  createFileOrDir,
+  deletePath,
+  getInitialWorkspace,
+} from "./utils/platform";
+import {
   AtomNotification,
   AtomNotificationKind,
   BottomDockTab,
@@ -37,6 +52,15 @@ import {
   OpenFolderModal,
 } from "./components/Overlays";
 import { StatusBar } from "./components/StatusBar";
+
+// Handle SAF folder selection from Android WebView bridge
+if (typeof window !== "undefined" && !(window as any).__pyreOnSafFolderSelected) {
+  (window as any).__pyreOnSafFolderSelected = (uri: string) => {
+    window.dispatchEvent(
+      new CustomEvent("pyre-saf-folder-selected", { detail: { uri } })
+    );
+  };
+}
 
 const SETTINGS_STORAGE_KEY = "pyre_atom_settings_v1";
 
@@ -304,7 +328,7 @@ export function App() {
   const refreshGit = useCallback(async (dir: string) => {
     if (!dir) return;
     try {
-      const info = await invoke<GitRepoInfo>("get_git_status", { rootPath: dir });
+      const info = await getGitStatus(dir);
       setGitInfo(info);
     } catch {
       // ignore git errors in non-git folders
@@ -314,7 +338,7 @@ export function App() {
   const fetchInterpreters = useCallback(async () => {
     setLoadingInterpreters(true);
     try {
-      const res = await invoke<InterpreterMetadata[]>("test_pyre_engine");
+      const res = await testPyEngine();
       setInterpreters(res);
       if (res.length > 0) {
         const preferred = res[0].executable || res[0].path;
@@ -331,7 +355,7 @@ export function App() {
 
   // Initial startup: workspace path, git status, interpreters, python event listeners
   useEffect(() => {
-    invoke<string>("get_initial_workspace")
+    getInitialWorkspace()
       .then((ws) => {
         setRootPath(ws);
         setSelectedTreePath(ws);
@@ -355,6 +379,20 @@ export function App() {
       });
       setActivePid((cur) => (cur === event.payload.pid ? null : cur));
     });
+
+    // Handle Android SAF folder selection
+    if (isAndroid()) {
+      const unlistenSafFolder = window.addEventListener(
+        "pyre-saf-folder-selected",
+        (event: CustomEvent<{ uri: string }>) => {
+          const uri = event.detail.uri;
+          setRootPath(uri);
+          setSelectedTreePath(uri);
+          refreshGit(uri);
+          notify(`Opened project: ${uri}`);
+        }
+      );
+    }
 
     const flushTimer = window.setInterval(() => {
       if (logBufferRef.current.length > 0) {
@@ -485,7 +523,7 @@ export function App() {
       }
 
       try {
-        const res = await invoke<FileContentResult>("read_file_content", { filePath });
+        const res = await readFileContent(filePath);
         const name = filePath.split("/").pop() || filePath;
         const newId = nextId("file");
         const tab: EditorTab = {
@@ -579,10 +617,7 @@ export function App() {
       }
 
       try {
-        await invoke("write_file_content", {
-          filePath: targetPath,
-          content: tab.content,
-        });
+        await writeFileContent(targetPath, tab.content);
         const newName = targetPath.split("/").pop() || targetPath;
         setTabs((prev) => ({
           ...prev,
@@ -741,7 +776,7 @@ export function App() {
 
   const handleOpenFolderDialog = useCallback(async () => {
     try {
-      const picked = await invoke<string | null>("pick_folder_dialog");
+      const picked = await pickFolderDialog();
       if (picked) {
         setRootPath(picked);
         setSelectedTreePath(picked);
@@ -759,10 +794,7 @@ export function App() {
     setFuzzyFinderOpen(true);
     if (!rootPath) return;
     try {
-      const files = await invoke<ProjectFileEntry[]>("list_project_files", {
-        rootPath,
-        maxFiles: 4000,
-      });
+      const files = await listProjectFiles(rootPath, 4000);
       setProjectFiles(files);
     } catch (err) {
       notify(String(err));
@@ -792,10 +824,7 @@ export function App() {
     ]);
 
     try {
-      const pid = await invoke<number>("run_python_script_command", {
-        pythonPath,
-        scriptPath: targetScript,
-      });
+      const pid = await runPythonScriptCommand(pythonPath, targetScript);
       setActivePid(pid);
     } catch (err) {
       setLogs((prev) => [
@@ -809,7 +838,7 @@ export function App() {
   const stopPython = useCallback(async () => {
     if (activePid === null) return;
     try {
-      await invoke("stop_python_script_command", { pid: activePid });
+      await stopPythonScriptCommand(activePid);
       setLogs((prev) => [
         ...prev,
         { kind: "info", text: `■ Stop signal sent to PID ${activePid}` },
@@ -823,10 +852,7 @@ export function App() {
     async (inputText: string) => {
       if (activePid === null) return;
       try {
-        await invoke("send_python_input_command", {
-          pid: activePid,
-          input: inputText,
-        });
+        await sendPythonInputCommand(activePid, inputText);
         setLogs((prev) => [
           ...prev,
           { kind: "stdin", text: `› ${inputText}` },
