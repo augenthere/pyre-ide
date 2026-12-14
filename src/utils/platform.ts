@@ -44,9 +44,9 @@ export interface GitRepoInfo {
 }
 
 export interface InterpreterMetadata {
-  executable: string | null;
-  path: string | null;
-  version: string | null;
+  executable: string | undefined;
+  path: string | undefined;
+  version: string | undefined;
 }
 
 export async function getInitialWorkspace(): Promise<string> {

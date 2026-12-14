@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import {
   isAndroid,
@@ -12,8 +11,6 @@ import {
   runPythonScriptCommand,
   stopPythonScriptCommand,
   sendPythonInputCommand,
-  createFileOrDir,
-  deletePath,
   getInitialWorkspace,
 } from "./utils/platform";
 import {
@@ -382,7 +379,7 @@ export function App() {
 
     // Handle Android SAF folder selection
     if (isAndroid()) {
-      const unlistenSafFolder = window.addEventListener(
+      const _unlistenSafFolder = window.addEventListener(
         "pyre-saf-folder-selected",
         (event: CustomEvent<{ uri: string }>) => {
           const uri = event.detail.uri;
