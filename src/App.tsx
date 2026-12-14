@@ -21,7 +21,6 @@ import {
   CursorState,
   EditorSettings,
   EditorTab,
-  FileContentResult,
   GitRepoInfo,
   InterpreterMetadata,
   PaneLeaf,
@@ -381,13 +380,13 @@ export function App() {
     if (isAndroid()) {
       const _unlistenSafFolder = window.addEventListener(
         "pyre-saf-folder-selected",
-        (event: CustomEvent<{ uri: string }>) => {
+        ((event: CustomEvent<{ uri: string }>) => {
           const uri = event.detail.uri;
           setRootPath(uri);
           setSelectedTreePath(uri);
           refreshGit(uri);
           notify(`Opened project: ${uri}`);
-        }
+        }) as EventListener
       );
     }
 
