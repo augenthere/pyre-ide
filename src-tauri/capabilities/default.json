@@ -6,10 +6,9 @@
   "permissions": [
     "core:default",
     "opener:default",
-    "fs:default",
     "fs:allow-read",
-    "fs:allow-read-dir",
     "fs:allow-write",
+    "fs:allow-read-dir",
     "fs:allow-create",
     "fs:allow-remove",
     "fs:allow-rename",
