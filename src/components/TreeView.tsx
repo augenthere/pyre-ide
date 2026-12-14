@@ -66,9 +66,10 @@ export const TreeView: React.FC<TreeViewProps> = ({
   const loadDirectory = useCallback(
     async (dirPath: string) => {
       try {
-      if (isAndroid()) {
-        const entries = await listProjectFiles(dirPath);
-        setDirChildren((prev) => ({ ...prev, [dirPath]: entries as unknown as FileEntry[] }));
+        if (!dirPath) return;
+        if (isAndroid()) {
+            const entries = await listProjectFiles(dirPath);
+            setDirChildren((prev) => ({ ...prev, [dirPath]: entries as unknown as FileEntry[] }));
       } else {
         const entries = await invoke<FileEntry[]>("list_directory", { dirPath });
         setDirChildren((prev) => ({ ...prev, [dirPath]: entries }));
