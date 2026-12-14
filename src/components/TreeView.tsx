@@ -3,6 +3,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { FileEntry } from "../types/atom";
 import { FileIcon } from "./FileIcon";
 import { Octicon } from "./Octicon";
+import { isAndroid, createFileOrDir, deletePath } from "../utils/platform";
 
 interface TreeViewProps {
   rootPath: string;
@@ -149,7 +150,19 @@ export const TreeView: React.FC<TreeViewProps> = ({
       if (inlineEdit.kind === "new-file" || inlineEdit.kind === "new-dir") {
         const targetPath = joinPath(inlineEdit.parentDir, trimmed);
         const isDir = inlineEdit.kind === "new-dir";
-        await invoke("create_file_or_dir", { targetPath, isDir });
+        if (isAndroid()) {
+          if (isDir) {
+            const parent = parentDir(targetPath);
+            const name = targetPath.substring(targetPath.lastIndexOf("/") + 1);
+            createFileOrDir(parent, true);
+          } else {
+            const parent = parentDir(targetPath);
+            const name = targetPath.substring(targetPath.lastIndexOf("/") + 1);
+            createFileOrDir(parent, false);
+          }
+        } else {
+          await invoke("create_file_or_dir", { targetPath, isDir });
+        }
         await loadDirectory(inlineEdit.parentDir);
         onRefreshGit();
         if (!isDir) {
@@ -159,7 +172,12 @@ export const TreeView: React.FC<TreeViewProps> = ({
         if (trimmed !== inlineEdit.currentName) {
           const parent = parentDir(inlineEdit.targetPath);
           const newPath = joinPath(parent, trimmed);
-          await invoke("rename_path", { oldPath: inlineEdit.targetPath, newPath });
+          if (isAndroid()) {
+            // rename not supported on Android yet
+            onNotify("Rename not supported on Android");
+          } else {
+            await invoke("rename_path", { oldPath: inlineEdit.targetPath, newPath });
+          }
           await loadDirectory(parent);
           onRefreshGit();
         }
@@ -175,7 +193,11 @@ export const TreeView: React.FC<TreeViewProps> = ({
     const ok = window.confirm(`Delete "${name}"? This cannot be undone.`);
     if (!ok) return;
     try {
-      await invoke("delete_path", { targetPath });
+      if (isAndroid()) {
+        deletePath(targetPath);
+      } else {
+        await invoke("delete_path", { targetPath });
+      }
       await loadDirectory(parentDir(targetPath));
       onRefreshGit();
       onNotify(`Deleted ${name}`);

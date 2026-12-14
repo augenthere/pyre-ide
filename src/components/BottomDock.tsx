@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { BottomDockTab, InterpreterMetadata, ProjectSearchMatch } from "../types/atom";
 import { Octicon } from "./Octicon";
+import { isAndroid } from "../utils/platform";
 
 export interface ConsoleLogItem {
   kind: "stdout" | "stderr" | "stdin" | "info" | "exit";
@@ -106,12 +107,16 @@ export const BottomDock: React.FC<BottomDockProps> = ({
     if (!rootPath || !venvName.trim()) return;
     setCreatingVenv(true);
     try {
-      await invoke("create_venv_command", {
-        projectPath: rootPath,
-        venvName: venvName.trim(),
-      });
-      onNotify(`Created virtual environment "${venvName.trim()}"`);
-      onRescanInterpreters();
+      if (isAndroid()) {
+        onNotify("Virtual environment creation not supported on Android");
+      } else {
+        await invoke("create_venv_command", {
+          projectPath: rootPath,
+          venvName: venvName.trim(),
+        });
+        onNotify(`Created virtual environment "${venvName.trim()}"`);
+        onRescanInterpreters();
+      }
     } catch (err) {
       onNotify(`Failed to create venv: ${String(err)}`);
     } finally {
