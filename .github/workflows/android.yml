@@ -59,6 +59,13 @@ jobs:
         env:
           ANDROID_HOME: ${{ env.ANDROID_HOME }}
 
+      - name: Inject Android SAF bridge files
+        run: |
+          mkdir -p src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf
+          cp android-saf/MainActivity.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/MainActivity.kt
+          cp android-saf/SafProvider.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf/SafProvider.kt
+          cp android-saf/SafBridge.kt src-tauri/gen/android/app/src/main/java/com/apwlabs/pyreide/saf/SafBridge.kt
+
       - name: Build frontend for Android
         run: pnpm build
 
