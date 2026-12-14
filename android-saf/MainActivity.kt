@@ -2,6 +2,7 @@ package com.apwlabs.pyreide
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.webkit.WebSettings
 import android.webkit.WebView
@@ -57,14 +58,11 @@ class MainActivity : ComponentActivity() {
                 }
                 return false
             }
-            override fun onReceivedError(view: WebView, request: android.webkit.WebResourceRequest, error: android.webkit.WebResourceError) {
-                // Log error but continue
-            }
         }
 
         webView.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: android.webkit.ConsoleMessage): Boolean {
-                // Log console messages
+                android.util.Log.d("PyreWebView", "JS: ${message.message()} (${message.sourceId()}:${message.lineNumber()})")
                 return true
             }
         }
